@@ -27,7 +27,7 @@ public final class EDFScheduler extends Scheduler {
         int priority = 1;
         for (Task t : temp)
             t.setDinamicPriority(priority++);
-        this.setReadyTasks(new TreeSet<>(Comparator.comparingInt(Task::getDinamicPriority)));
+        this.setReadyTasks(new TreeSet<>(Comparator.comparingInt(Task::getDinamicPriority).thenComparingInt(Task::getId)));
         this.getReadyTasks().addAll(temp);
     }
 

@@ -109,7 +109,7 @@ public abstract class Scheduler {
 
     // HELPER
     private List<Duration> initStructures() {
-        this. readyTasks = new TreeSet<>(Comparator.comparingInt(Task::getDinamicPriority));
+        this. readyTasks = new TreeSet<>(Comparator.comparingInt(Task::getDinamicPriority).thenComparingInt(Task::getId));
         this.taskSet.getTasks().forEach(this::addReadyTask);
         List<Duration> periods = this.taskSet.getTasks().stream()
             .map(Task::getPeriod)
