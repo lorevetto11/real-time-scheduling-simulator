@@ -149,4 +149,23 @@ public class EDFSchedulerTest {
             .hasMessage("Il task " + task3.getId() + " ha superato la deadline");
     }
 
+    @Test
+    public void deadlineMissAtDeadlineKO() {
+        Task task1 = new Task(
+            20,
+            5,
+            List.of(
+                new Chunk(1, new ConstantSampler(new BigDecimal(12)))));
+        Task task2 = new Task(
+            10,
+            10,
+            List.of(
+                new Chunk(1, new ConstantSampler(new BigDecimal(1)))));
+        TaskSet taskSet = new TaskSet(Set.of(task1, task2));
+        Scheduler scheduler = new EDFScheduler(taskSet, 10);
+        assertThatThrownBy(() -> scheduler.schedule())
+            .isInstanceOf(DeadlineMissedException.class)
+            .hasMessage("Il task " + task1.getId() + " ha superato la deadline");
+    }
+
 }

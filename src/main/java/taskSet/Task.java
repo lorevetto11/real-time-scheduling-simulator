@@ -106,7 +106,12 @@ public class Task {
     }
 
     public boolean toBeRelease() {
-        return MyClock.getInstance().getCurrentTime().toMillis() % this.period.toMillis() == 0;
+        return MyClock.getInstance().getCurrentTime().toNanos() % this.period.toNanos() == 0;
+    }
+
+    public boolean isAtDeadline() {
+        Duration elapsed = MyClock.getInstance().getCurrentTime().minus(this.deadline);
+        return !elapsed.isNegative() && elapsed.toNanos() % this.period.toNanos() == 0;
     }
 
     // METHOD

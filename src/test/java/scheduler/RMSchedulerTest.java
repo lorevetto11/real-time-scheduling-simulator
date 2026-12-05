@@ -221,4 +221,23 @@ public class RMSchedulerTest {
             .doesNotThrowAnyException();
     }
 
+    @Test
+    public void scheduleNonIntegerPeriodKO() {
+        Task task1 = new Task(
+            2.5,
+            2.5,
+            List.of(
+                new Chunk(1, new ConstantSampler(new BigDecimal(1)))));
+        Task task2 = new Task(
+            10,
+            10,
+            List.of(
+                new Chunk(1, new ConstantSampler(new BigDecimal(7)))));
+        TaskSet taskSet = new TaskSet(Set.of(task1, task2));
+        RMScheduler scheduler = new RMScheduler(taskSet, 10);
+        assertThatThrownBy(() -> scheduler.schedule())
+            .isInstanceOf(DeadlineMissedException.class)
+            .hasMessage("Il task " + task2.getId() + " ha superato la deadline");
+    }
+
 }

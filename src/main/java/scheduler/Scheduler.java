@@ -85,6 +85,7 @@ public abstract class Scheduler {
             Duration availableTime = nextEvent.minus(MyClock.getInstance().getCurrentTime());
             this.executeFor(availableTime);
             MyClock.getInstance().advanceTo(nextEvent);
+            this.checkDeadlines();
             this.relasePeriodTasks();
         }
         MyLogger.log("<" + Utils.printCurrentTime() + ", end>\n");
@@ -114,6 +115,11 @@ public abstract class Scheduler {
             .map(Task::getPeriod)
             .collect(Collectors.toList());
         List<Duration> events = Utils.generatePeriodUpToMax(periods, this.simulationDuration);
+        for (Task task : this.taskSet.getTasks())
+            for (Duration deadline = task.getDeadline(); deadline.compareTo(this.simulationDuration) <= 0; deadline = deadline.plus(task.getPeriod()))
+                if (!events.contains(deadline))
+                    events.add(deadline);
+        events.sort(Comparator.naturalOrder());
         return events;
     }
 
@@ -146,6 +152,15 @@ public abstract class Scheduler {
         return !(this.lastTaskExecuted==null)
                 && !this.lastTaskExecuted.equals(currentTask)
                 && !this.lastTaskExecuted.getIsExecuted();
+    }
+
+    private void checkDeadlines() throws DeadlineMissedException {
+        for (Task task : this.taskSet.getTasks()) {
+            if (task.isAtDeadline() && !task.getIsExecuted()) {
+                MyLogger.log("<" + Utils.printCurrentTime() + ", deadlineMiss " + task.toString() + ">\n");
+                throw new DeadlineMissedException("Il task " + task.getId() + " ha superato la deadline");
+            }
+        }
     }
 
     private void relasePeriodTasks() throws DeadlineMissedException {

@@ -43,7 +43,7 @@ public final class PriorityCeilingProtocolFaultAquireResource extends PCP {
             parentTask.getNominalPriority(),
             MaxDinamicPriorityBlockedtask));
         if (!resources.isEmpty()) {
-            if (Math.random() > this.threshold) {
+            if (Math.random() < this.threshold) {
                 String resourcesId = resources.stream()
                     .map(Resource::toString)
                     .map(String::valueOf)
@@ -51,6 +51,7 @@ public final class PriorityCeilingProtocolFaultAquireResource extends PCP {
                 MyLogger.wrn("Il Chunk" + chunk.toString()
                     +" non ha acquisito le risorse " + resourcesId
                     + " prima di usarle");
+                this.faultChunks.add(chunk);
             } else {
                 boolean newLock = this.lockResources(chunk);
                 String resourcesId = resources.stream()
@@ -59,7 +60,6 @@ public final class PriorityCeilingProtocolFaultAquireResource extends PCP {
                     .collect(Collectors.joining(", ", "[", "]"));
                 if (newLock)
                     MyLogger.log("<" + Utils.printCurrentTime() + ", " + chunk.toString() + " lock " + resourcesId + ">");
-                this.faultChunks.add(chunk);
             }
         }
     }
@@ -69,10 +69,10 @@ public final class PriorityCeilingProtocolFaultAquireResource extends PCP {
         List<Resource> resources = chunk.getResources();
         if (resources.isEmpty())
             return;
+        if (this.faultChunks.remove(chunk))
+            return;
         Task parentTask = chunk.getParent();
-        if (!this.faultChunks.contains(chunk)) {
-            this.unlockResources(chunk);
-        }
+        this.unlockResources(chunk);
         parentTask.getResourcesAcquiredStream()
             .flatMap(res -> res.getBlockedTasks().stream())
             .mapToInt(Task::getNominalPriority)
@@ -80,14 +80,11 @@ public final class PriorityCeilingProtocolFaultAquireResource extends PCP {
             .ifPresentOrElse(
                 parentTask::setDinamicPriority,
                 () -> parentTask.setDinamicPriority(parentTask.getNominalPriority()));
-        if (!this.faultChunks.contains(chunk)) {
-            String resourcesId = resources.stream()
-                .map(Resource::toString)
-                .map(String::valueOf)
-                .collect(Collectors.joining(", ", "[", "]"));
-            MyLogger.log("<" + Utils.printCurrentTime() + ", " + chunk.toString() + " unlock " + resourcesId + ">");
-            this.faultChunks.remove(chunk);
-        }
+        String resourcesId = resources.stream()
+            .map(Resource::toString)
+            .map(String::valueOf)
+            .collect(Collectors.joining(", ", "[", "]"));
+        MyLogger.log("<" + Utils.printCurrentTime() + ", " + chunk.toString() + " unlock " + resourcesId + ">");
     }
 
     @Override
