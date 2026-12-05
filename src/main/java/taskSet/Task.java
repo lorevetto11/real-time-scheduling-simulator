@@ -28,6 +28,7 @@ public class Task {
     private static int idCounter = 1;
     private List<Chunk> chunkToExecute;
     private boolean isExecuted = false;
+    private boolean isStarted = false;
     private List<Resource> resourcesAcquired = new LinkedList<>();
 
     // CONSTRUCTOR
@@ -70,6 +71,10 @@ public class Task {
 
     public boolean getIsExecuted() {
         return this.isExecuted;
+    }
+
+    public boolean getIsStarted() {
+        return this.isStarted;
     }
 
     public int getId() {
@@ -118,6 +123,7 @@ public class Task {
     public Duration execute(Duration availableTime, Scheduler scheduler) throws DeadlineMissedException {
         ResourcesProtocol resAccProtocol = scheduler.getResProtocol();
         Duration remainingTime = availableTime;
+        this.isStarted = true;
         while (remainingTime.isPositive()) {
             if (this.chunkToExecute.isEmpty()) {
                 this.checkDeadlineMiss();
@@ -145,6 +151,9 @@ public class Task {
                 MyLogger.log("<" + Utils.printCurrentTime() + ", complete " + this.toString() + ">");
                 break;
             }
+            // after an unlock a task with higher priority may be ready: the scheduler has to choose again
+            if (currentChunk.hasResources())
+                break;
         }
         return availableTime.minus(remainingTime);
     }
@@ -162,6 +171,7 @@ public class Task {
             throw new DeadlineMissedException("Il task " + this.id + " ha superato la deadline");
         this.chunkToExecute = new LinkedList<>(this.chunks);
         this.isExecuted = false;
+        this.isStarted = false;
         MyLogger.log("<" + Utils.printCurrentTime() + ", release " + this.toString() + ">");
         this.chunkToExecute.forEach(Chunk::reset);
     }
@@ -198,6 +208,7 @@ public class Task {
     void reset() {
         this.chunkToExecute = new LinkedList<>(this.chunks);
         this.isExecuted = false;
+        this.isStarted = false;
         this.chunkToExecute.forEach(Chunk::reset);
         this.resourcesAcquired = new LinkedList<>();
     }

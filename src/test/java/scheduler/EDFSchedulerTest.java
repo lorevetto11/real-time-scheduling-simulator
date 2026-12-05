@@ -9,6 +9,7 @@ import org.junit.Before;
 import org.junit.Test;
 import exeptions.DeadlineMissedException;
 import helper.ReflectionUtils;
+import resource.PriorityCeilingProtocol;
 import taskSet.Chunk;
 import taskSet.Task;
 import taskSet.TaskSet;
@@ -166,6 +167,41 @@ public class EDFSchedulerTest {
         assertThatThrownBy(() -> scheduler.schedule())
             .isInstanceOf(DeadlineMissedException.class)
             .hasMessage("Il task " + task1.getId() + " ha superato la deadline");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    public void addReadyTaskSameDeadline() {
+        Task task1 = new Task(
+            10,
+            10,
+            List.of(this.chunk));
+        Task task2 = new Task(
+            10,
+            10,
+            List.of(this.chunk));
+        TaskSet taskset = new TaskSet(Set.of(task1, task2));
+        Scheduler scheduler = new EDFScheduler(taskset, 30);
+        ReflectionUtils.setField(task2, "isStarted", true);
+        TreeSet<Task> readyTasks = new TreeSet<>(Comparator.comparingInt(Task::getDinamicPriority));
+        readyTasks.add(task1);
+        ReflectionUtils.setField(scheduler, "readyTasks", readyTasks);
+        scheduler.addReadyTask(task2);
+        readyTasks = (TreeSet<Task>) ReflectionUtils.getField(scheduler, "readyTasks");
+        assertThat(readyTasks)
+            .containsExactly(task2, task1);
+    }
+
+    @Test
+    public void constructorWithPCPKO() {
+        Task task1 = new Task(
+            10,
+            10,
+            List.of(this.chunk));
+        TaskSet taskset = new TaskSet(Set.of(task1));
+        assertThatThrownBy(() -> new EDFScheduler(taskset, new PriorityCeilingProtocol(), 30))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Il PCP richiede priorità fisse: con EDF usare la Stack Resource Policy.");
     }
 
 }

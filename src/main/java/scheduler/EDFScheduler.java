@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import resource.PCP;
+import resource.ResourcesProtocol;
 import taskSet.Task;
 import taskSet.TaskSet;
 
@@ -18,12 +20,20 @@ public final class EDFScheduler extends Scheduler {
         this.getTaskSet().periodAndDealineCheck();
     }
 
+    public EDFScheduler(TaskSet taskSet, ResourcesProtocol resProtocol, double simulationDuration) {
+        super(taskSet, resProtocol, simulationDuration);
+        if (resProtocol instanceof PCP)
+            throw new IllegalArgumentException("Il PCP richiede priorità fisse: con EDF usare la Stack Resource Policy.");
+        this.getTaskSet().periodAndDealineCheck();
+    }
+
     // METHODS
     @Override
 	public void addReadyTask(Task task) {
         List<Task> temp = new ArrayList<>(this.getReadyTasks());
         temp.addAll(Arrays.asList(task));
-        temp.sort(Comparator.comparing(Task::nextDeadline));
+        // with the same deadline the job that has already started comes first: a job never preempts another one with the same deadline
+        temp.sort(Comparator.comparing(Task::nextDeadline).thenComparing(Task::getIsStarted, Comparator.reverseOrder()));
         int priority = 1;
         for (Task t : temp)
             t.setDinamicPriority(priority++);

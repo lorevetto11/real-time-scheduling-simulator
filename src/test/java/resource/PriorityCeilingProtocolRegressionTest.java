@@ -92,4 +92,26 @@ public class PriorityCeilingProtocolRegressionTest {
             .doesNotThrowAnyException();
     }
 
+    @Test
+    public void blockedTaskResumesAtUnlockOK() {
+        Resource res1 = new Resource();
+        Task task1 = new Task(
+            6,
+            6,
+            List.of(
+                new Chunk(1, new ConstantSampler(new BigDecimal(1)), List.of(res1))));
+        Task task2 = new Task(
+            24,
+            24,
+            List.of(
+                new Chunk(1, new ConstantSampler(new BigDecimal(2))),
+                new Chunk(2, new ConstantSampler(new BigDecimal(5)), List.of(res1)),
+                new Chunk(3, new ConstantSampler(new BigDecimal(5)))));
+        TaskSet taskSet = new TaskSet(Set.of(task1, task2));
+        ResourcesProtocol protocol = new PriorityCeilingProtocol();
+        RMScheduler scheduler = new RMScheduler(taskSet, protocol, 24);
+        assertThatCode(() -> scheduler.schedule())
+            .doesNotThrowAnyException();
+    }
+
 }

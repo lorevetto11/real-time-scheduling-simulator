@@ -11,6 +11,7 @@ import resource.PriorityCeilingProtocolFaultAquireResource;
 import resource.PriorityCeilingProtocolFaultSetPriority;
 import resource.Resource;
 import resource.ResourcesProtocol;
+import resource.StackResourcePolicy;
 import scheduler.EDFScheduler;
 import scheduler.RMScheduler;
 import scheduler.Scheduler;
@@ -54,10 +55,11 @@ public final class SpecBuilder {
         TaskSet taskSet = new TaskSet(tasks);
         double duration = spec.getDuration();
 
-        if (spec.getAlgorithm() == SimulationSpec.Algorithm.EDF)
-            return new EDFScheduler(taskSet, duration);
-
         ResourcesProtocol protocol = buildProtocol(spec);
+        if (spec.getAlgorithm() == SimulationSpec.Algorithm.EDF)
+            return protocol == null
+                ? new EDFScheduler(taskSet, duration)
+                : new EDFScheduler(taskSet, protocol, duration);
         if (protocol == null)
             return new RMScheduler(taskSet, duration);
         return new RMScheduler(taskSet, protocol, duration);
@@ -75,6 +77,8 @@ public final class SpecBuilder {
                 return new PriorityCeilingProtocolFaultAquireResource(spec.getAcquireThreshold());
             case PCP_FAULT_PRIORITY:
                 return new PriorityCeilingProtocolFaultSetPriority(spec.getDeltaMin(), spec.getDeltaMax());
+            case SRP:
+                return new StackResourcePolicy();
             case NONE:
             default:
                 return null;

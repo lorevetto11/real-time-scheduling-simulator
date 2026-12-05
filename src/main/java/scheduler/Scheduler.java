@@ -130,7 +130,9 @@ public abstract class Scheduler {
 
     private void executeFor(Duration availableTime) throws DeadlineMissedException {
         while (availableTime.isPositive() && !this.readyTasks.isEmpty()) {
-            Task currentTask = this.readyTasks.pollFirst();
+            Task currentTask = this.nextTask();
+            if (currentTask == null)
+                break;
             if (this.checkLastTaskExecuted(currentTask))
                 MyLogger.log("<" + Utils.printCurrentTime() + ", preempt " + this.lastTaskExecuted.toString() + ">");
             Duration executedTime;
@@ -146,6 +148,26 @@ public abstract class Scheduler {
             if (!currentTask.getIsExecuted() && !this.blockedTask.contains(currentTask))
                 this.addReadyTask(currentTask);
         }
+    }
+
+    /**
+     * Chooses the task to execute and removes it from the ready tasks.
+     * <p>
+     * The task with the highest priority is chosen if it has already started or if the protocol allows it to start.
+     * Otherwise it is blocked by the protocol (SRP) and the started task with the highest priority goes on.
+     *
+     * @return the task to execute, or null if no task can execute
+     */
+    private Task nextTask() {
+        Task task = this.readyTasks.first();
+        if (!task.getIsStarted() && !this.resProtocol.canStart(task))
+            task = this.readyTasks.stream()
+                .filter(Task::getIsStarted)
+                .findFirst()
+                .orElse(null);
+        if (task != null)
+            this.readyTasks.remove(task);
+        return task;
     }
 
     private boolean checkLastTaskExecuted(Task currentTask) {

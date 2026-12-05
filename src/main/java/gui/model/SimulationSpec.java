@@ -13,7 +13,7 @@ public final class SimulationSpec {
     /** Algoritmi di scheduling supportati dal simulatore. */
     public enum Algorithm {
         RM("Rate Monotonic", true),
-        EDF("Earliest Deadline First", false);
+        EDF("Earliest Deadline First", true);
 
         private final String label;
         private final boolean supportsResources;
@@ -25,8 +25,8 @@ public final class SimulationSpec {
 
         /**
          * @return true se l'algoritmo puo essere usato con un protocollo di
-         *         accesso alle risorse. EDF non lo supporta perche gestisce le
-         *         priorita in modo dinamico.
+         *         accesso alle risorse. EDF gestisce le priorita in modo
+         *         dinamico, quindi accetta solo la Stack Resource Policy.
          */
         public boolean supportsResources() {
             return this.supportsResources;
@@ -43,7 +43,8 @@ public final class SimulationSpec {
         NONE("Nessuno (senza risorse)", false, false),
         PCP("Priority Ceiling Protocol", false, false),
         PCP_FAULT_ACQUIRE("PCP - fault acquisizione semaforo", true, false),
-        PCP_FAULT_PRIORITY("PCP - fault innalzamento priorita", false, true);
+        PCP_FAULT_PRIORITY("PCP - fault innalzamento priorita", false, true),
+        SRP("Stack Resource Policy", false, false);
 
         private final String label;
         private final boolean usesThreshold;
@@ -206,10 +207,8 @@ public final class SimulationSpec {
         }
         if (this.duration <= 0)
             problems.add("La durata della simulazione deve essere maggiore di zero.");
-        if (this.algorithm == Algorithm.EDF && this.usesResources())
-            problems.add("EDF non supporta le risorse condivise: rimuovi le risorse dai chunk.");
-        if (this.algorithm == Algorithm.EDF && this.protocol != Protocol.NONE)
-            problems.add("EDF non accetta un protocollo di accesso alle risorse.");
+        if (this.algorithm == Algorithm.EDF && this.protocol != Protocol.NONE && this.protocol != Protocol.SRP)
+            problems.add("Con EDF l'unico protocollo di accesso alle risorse ammesso e la Stack Resource Policy.");
         if (this.protocol != Protocol.NONE && !this.usesResources())
             problems.add("E stato scelto un protocollo ma nessun chunk usa risorse condivise.");
         if (this.protocol == Protocol.NONE && this.usesResources())
